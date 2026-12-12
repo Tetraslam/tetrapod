@@ -16,9 +16,9 @@ cp "$HERE/opencode/opencode.json" "$HOME/.config/opencode/opencode.json"
 cp "$HERE/opencode/AGENTS.md" "$HOME/.config/opencode/AGENTS.md"
 cp "$HERE/opencode/package.json" "$HOME/.config/opencode/package.json"
 rm -rf "$HOME/.config/opencode/artifacts" "$HOME/.config/opencode/tell" "$HOME/.config/opencode/mise-shims" \
-       "$HOME/.config/opencode/agents" "$HOME/.config/opencode/skills" "$HOME/.config/opencode/commands" "$HOME/.config/opencode/context"
+       "$HOME/.config/opencode/events" "$HOME/.config/opencode/agents" "$HOME/.config/opencode/skills" "$HOME/.config/opencode/commands" "$HOME/.config/opencode/context"
 cp -r "$HERE/opencode/artifacts" "$HERE/opencode/tell" "$HERE/opencode/mise-shims" \
-      "$HERE/opencode/agents" "$HERE/opencode/skills" "$HERE/opencode/commands" "$HERE/opencode/context" "$HOME/.config/opencode/"
+      "$HERE/opencode/events" "$HERE/opencode/agents" "$HERE/opencode/skills" "$HERE/opencode/commands" "$HERE/opencode/context" "$HOME/.config/opencode/"
 rm -rf "$HOME/.agents/skills/agent-browser"
 cp -r "$HERE/opencode/skills/agent-browser" "$HOME/.agents/skills/agent-browser"
 
@@ -40,10 +40,37 @@ fi
 
 echo "==> provisioning mode-600 secrets from 1Password"
 OPENROUTER_KEY="$(opa read 'op://Agents/OpenRouter API Key - tetrapod/credential' 2>/dev/null || true)"
-if [ -n "$OPENROUTER_KEY" ]; then
-  printf 'OPENROUTER_API_KEY=%s\n' "$OPENROUTER_KEY" | sudo tee /opt/tetrapod/opencode-serve.env >/dev/null
-  sudo chown tetraslam:tetraslam /opt/tetrapod/opencode-serve.env
-  sudo chmod 600 /opt/tetrapod/opencode-serve.env
+FAL_KEY_VALUE="$(opa read 'op://Agents/Fal API key/credential' 2>/dev/null || true)"
+VENICE_KEY="$(opa read 'op://Agents/Venice AI - Sakuga/credential' 2>/dev/null || true)"
+{
+  [ -n "$OPENROUTER_KEY" ] && printf 'OPENROUTER_API_KEY=%s\n' "$OPENROUTER_KEY"
+  # sakuga (media make/look) reads these from the agent's environment.
+  [ -n "$FAL_KEY_VALUE" ] && printf 'FAL_KEY=%s\n' "$FAL_KEY_VALUE"
+  [ -n "$VENICE_KEY" ] && printf 'VENICE_API_KEY=%s\n' "$VENICE_KEY"
+  true
+} | sudo tee /opt/tetrapod/opencode-serve.env >/dev/null
+sudo chown tetraslam:tetraslam /opt/tetrapod/opencode-serve.env
+sudo chmod 600 /opt/tetrapod/opencode-serve.env
+
+echo "==> linking synced repos in ~/Programming (dotagents, sakuga, tetrastack, playground, runs)"
+# Kestrel keeps these in sync on a weekly automation; setup only clones missing ones.
+mkdir -p "$HOME/Programming" "$HOME/.local/bin" "$HOME/.agents/skills"
+for repo in dotagents sakuga tetrastack playground runs; do
+  [ -d "$HOME/Programming/$repo/.git" ] || gh repo clone "Tetraslam/$repo" "$HOME/Programming/$repo" -- -q || echo "WARN: could not clone $repo" >&2
+done
+[ -x "$HOME/Programming/sakuga/bin/sakuga" ] && ln -sfn "$HOME/Programming/sakuga/bin/sakuga" "$HOME/.local/bin/sakuga"
+[ -d "$HOME/Programming/sakuga/skill/sakuga" ] && ln -sfn "$HOME/Programming/sakuga/skill/sakuga" "$HOME/.agents/skills/sakuga"
+[ -f "$HOME/Programming/tetrastack/SKILL.md" ] && ln -sfn "$HOME/Programming/tetrastack" "$HOME/.agents/skills/tetrastack"
+[ -d "$HOME/Programming/runs/skill/runs" ] && ln -sfn "$HOME/Programming/runs/skill/runs" "$HOME/.agents/skills/runs"
+ln -sfn "$HOME/.config/opencode/events/emit.mjs" "$HOME/.local/bin/emit"
+chmod +x "$HOME/.config/opencode/events/emit.mjs" "$HOME/.config/opencode/events/eventsd.mjs"
+if [ ! -x "$HOME/.local/bin/runsd" ] && [ -x "$HOME/.cargo/bin/cargo" ] && [ -d "$HOME/Programming/runs" ]; then
+  echo "==> building runs + runsd from source (no aarch64 linux release yet)"
+  (cd "$HOME/Programming/runs" && export PATH="$HOME/.cargo/bin:$PATH" \
+    && (cd web && npx --yes pnpm@10 install --frozen-lockfile && npx --yes pnpm@10 run build) \
+    && ./scripts/fetch-opentui.sh \
+    && cargo build --release --bin runs --bin runsd \
+    && install -m755 target/release/runs target/release/runsd "$HOME/.local/bin/") || echo "WARN: runs build failed" >&2
 fi
 
 DISCORD_TOKEN="$(opa read 'op://Agents/NULLCLAW_DISCORD/bot token' 2>/dev/null || opa read 'op://Agents/NULLCLAW_DISCORD/token' 2>/dev/null || true)"
@@ -79,8 +106,15 @@ echo "==> installing & starting opencode-serve + kestrel-discord"
 sudo cp "$HERE/systemd/opencode-serve.service" \
         "$HERE/systemd/kestrel-discord.service" \
         "$HERE/systemd/kestrel-kuma-push.service" \
-        "$HERE/systemd/kestrel-kuma-push.timer" /etc/systemd/system/
+        "$HERE/systemd/kestrel-kuma-push.timer" \
+        "$HERE/systemd/eventsd.service" \
+        "$HERE/systemd/runsd.service" /etc/systemd/system/
 sudo systemctl daemon-reload
+sudo systemctl enable --now eventsd.service
+sudo systemctl restart eventsd.service
+if [ -x "$HOME/.local/bin/runsd" ]; then
+  sudo systemctl enable --now runsd.service
+fi
 sudo systemctl enable --now opencode-serve.service
 for _ in $(seq 1 20); do
   if [ -f "$HOME/.local/state/opencode/service.json" ]; then
