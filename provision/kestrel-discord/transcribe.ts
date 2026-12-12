@@ -45,7 +45,7 @@ export type TranscribeConfig = {
 };
 
 export type TranscriptResult =
-  | { ok: true; text: string; model: string }
+  | { ok: true; text: string; model: string; skipped?: string[] }
   | { ok: false; error: string };
 
 export function isAudioAttachment(att: AudioLike): boolean {
@@ -143,7 +143,7 @@ export async function transcribeFile(path: string, cfg: TranscribeConfig): Promi
     for (let tries = 0; tries < 2; tries++) {
       const res = await attempt(cfg, model, bytes, path);
       if (res.text !== undefined) {
-        if (res.text) return { ok: true, text: res.text, model };
+        if (res.text) return errors.length ? { ok: true, text: res.text, model, skipped: errors } : { ok: true, text: res.text, model };
         errors.push(`${model}: empty transcript`);
         break;
       }
