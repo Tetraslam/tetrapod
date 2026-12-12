@@ -199,6 +199,19 @@ sudo systemctl restart docker
 printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\n' |
   sudo tee /etc/apt/apt.conf.d/20auto-upgrades >/dev/null
 
+# BBR + fq pacing for long-haul international streaming (e.g. India <-> us-west-2)
+echo tcp_bbr | sudo tee /etc/modules-load.d/bbr.conf >/dev/null
+sudo modprobe tcp_bbr
+cat <<'EOF' | sudo tee /etc/sysctl.d/99-tetrapod-tcp.conf >/dev/null
+net.core.default_qdisc = fq
+net.ipv4.tcp_congestion_control = bbr
+net.ipv4.tcp_slow_start_after_idle = 0
+net.core.rmem_max = 16777216
+net.core.wmem_max = 16777216
+net.ipv4.tcp_wmem = 4096 65536 16777216
+EOF
+sudo sysctl --system >/dev/null
+
 # -------------------------------------------------------------- media volume
 
 # sc1 EBS volume from pulumi (tetrapod-media), attached at /dev/sdf →
