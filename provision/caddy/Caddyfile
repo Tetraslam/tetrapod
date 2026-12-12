@@ -47,8 +47,22 @@ jellyfin.tetraslam.world {
 }
 
 seerr.tetraslam.world {
-	import private
-	reverse_proxy 127.0.0.1:5055
+	import security
+
+	# Native TV clients (Wholphin) talk directly to Seerr's authenticated /api/v1/* endpoints;
+	# browser UI stays behind Authelia.
+	@api path /api/v1/*
+	handle @api {
+		reverse_proxy 127.0.0.1:5055
+	}
+
+	handle {
+		forward_auth 127.0.0.1:9091 {
+			uri /api/authz/forward-auth
+			copy_headers Remote-User Remote-Groups Remote-Email Remote-Name
+		}
+		reverse_proxy 127.0.0.1:5055
+	}
 }
 
 qbittorrent.tetraslam.world {
