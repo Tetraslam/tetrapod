@@ -129,7 +129,7 @@ describe("transcribeFile", () => {
 describe("formatting", () => {
   test("transcript note", () => {
     const note = formatTranscriptNote("/tmp/a.ogg", { ok: true, text: "hello", model: "gpt-transcribe" }, 8.62);
-    expect(note).toBe("[voice message transcript (8.6s, gpt-transcribe)]: hello\n[audio saved at /tmp/a.ogg]");
+    expect(note).toBe("[voice message, auto-transcribed (8.6s, gpt-transcribe); audio at /tmp/a.ogg]: hello");
   });
   test("failure note keeps the audio path", () => {
     const note = formatTranscriptNote("/tmp/a.ogg", { ok: false, error: "a: bad key" });

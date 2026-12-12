@@ -168,7 +168,9 @@ export function formatTranscriptNote(
   const dur = fmtDuration(durationSec);
   const meta = [dur, result.ok ? result.model : ""].filter(Boolean).join(", ");
   if (result.ok) {
-    return `[voice message transcript${meta ? ` (${meta})` : ""}]: ${result.text}\n[audio saved at ${path}]`;
+    // The path always travels with the transcript so the agent can check the
+    // audio itself when the transcript looks wrong.
+    return `[voice message, auto-transcribed${meta ? ` (${meta})` : ""}; audio at ${path}]: ${result.text}`;
   }
   return `[voice message could not be transcribed (${result.error}); audio saved at ${path}]`;
 }
