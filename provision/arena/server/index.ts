@@ -417,6 +417,12 @@ let matchActionsOk = 0;
 let matchActionsFail = 0;
 let matchPeakWave = 1;
 let matchTurns = 0;
+// Prompts sent this match, counted as soon as the prompt is queued. A turn that
+// times out still counts, so the opening "match started" prompt is sent once.
+let matchPromptsSent = 0;
+// How long a single turn may run before the arena gives up and interrupts it.
+const TURN_WAIT_CHUNK_MS = 60_000;
+const TURN_MAX_MS = Math.max(60_000, Number(process.env.ARENA_TURN_MAX_MS || 240_000));
 let matchTotalLatencyMs = 0;
 let matchPromptChars = 0;
 let matchOutputChars = 0;
@@ -647,6 +653,29 @@ async function ocRequest<T = any>(path: string, init: RequestInit = {}): Promise
   }
   const txt = await resp.text();
   return txt ? (JSON.parse(txt) as T) : (undefined as T);
+}
+
+function isTimeout(err: any): boolean {
+  return err?.name === "TimeoutError" || err?.name === "AbortError";
+}
+
+// Wait for the session to go idle in short chunks, up to TURN_MAX_MS. A slow
+// turn keeps the arena busy (so no new prompt is queued behind it) instead of
+// being abandoned at the first timeout.
+async function waitForTurn(sid: string, startedAt: number): Promise<"idle" | "timeout"> {
+  while (true) {
+    const remaining = TURN_MAX_MS - (Date.now() - startedAt);
+    if (remaining <= 0) return "timeout";
+    try {
+      await ocRequest(`/api/experimental/session/${sid}/wait`, {
+        method: "POST",
+        signal: AbortSignal.timeout(Math.min(TURN_WAIT_CHUNK_MS, remaining)),
+      });
+      return "idle";
+    } catch (err: any) {
+      if (!isTimeout(err)) throw err;
+    }
+  }
 }
 
 async function interruptActiveSession(): Promise<void> {
@@ -889,6 +918,7 @@ function startNewMatchRecord(mapName: string, st?: StatePayload): void {
   matchActionsFail = 0;
   matchPeakWave = 1;
   matchTurns = 0;
+  matchPromptsSent = 0;
   matchTotalLatencyMs = 0;
   matchPromptChars = 0;
   matchOutputChars = 0;
@@ -1878,7 +1908,7 @@ async function runAiTurn(force = false): Promise<void> {
   lastTurnAt = Date.now();
   currentTurnActions = [];
   const t0 = Date.now();
-  const isFirstTurn = matchTurns === 0;
+  const isFirstTurn = matchPromptsSent === 0;
   try {
     const sid = await ensureMatchSession(latestState.map);
     if (!lastSessionDeliveredMsgId && matchTurns > 0) {
@@ -1899,10 +1929,14 @@ async function runAiTurn(force = false): Promise<void> {
       method: "POST",
       body: JSON.stringify({ text: prompt, delivery: "queue" }),
     });
-    await ocRequest(`/api/experimental/session/${sid}/wait`, {
-      method: "POST",
-      signal: AbortSignal.timeout(90_000),
-    });
+    matchPromptsSent++;
+    const waited = await waitForTurn(sid, t0);
+    if (waited === "timeout") {
+      // Cut the runaway turn so the next prompt starts on an idle session,
+      // then record it like any other turn (its tool calls already landed).
+      await interruptActiveSession();
+      pushFeed("error", `${activeContender.label} turn ran past ${Math.round(TURN_MAX_MS / 1000)}s and was interrupted`, undefined, "ARENA");
+    }
 
     const latencyMs = Date.now() - t0;
     const { text: rawThought, outputChars } = await readNewAssistantText(sid);
@@ -2378,6 +2412,8 @@ function tryRestorePlayingMatch(): void {
   matchActionsOk = Number(row.actions_ok || 0);
   matchActionsFail = Number(row.actions_fail || 0);
   matchTurns = Number(row.turns || 0);
+  // A restored match with a session has already had its opening prompt.
+  matchPromptsSent = activeSessionId ? Math.max(1, matchTurns) : matchTurns;
   matchTotalLatencyMs = Number(row.avg_latency_ms || 0) * matchTurns;
   matchPromptChars = Number(row.prompt_chars || 0);
   matchOutputChars = Number(row.output_chars || 0);
