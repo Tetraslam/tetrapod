@@ -13,6 +13,14 @@ import {
 } from "discord.js";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
+import {
+  TranscriptCache,
+  formatHistoryVoice,
+  formatTranscriptNote,
+  isAudioAttachment,
+  parseModels,
+  transcribeFile,
+} from "./transcribe";
 
 const OPENCODE_URL = (process.env.OPENCODE_URL || "http://127.0.0.1:4096").replace(/\/+$/, "");
 const OPENCODE_PASSWORD = process.env.OPENCODE_PASSWORD || "";
@@ -28,6 +36,10 @@ const MENTION_EXEMPT = new Set(
     .filter(Boolean)
 );
 const DEFAULT_MODEL = process.env.KESTREL_DEFAULT_MODEL || "claude-agent/opus";
+const OPENAI_API_KEY = process.env.OPENAI_API_KEY || "";
+const TRANSCRIBE_MODELS = parseModels(process.env.KESTREL_TRANSCRIBE_MODELS);
+const TRANSCRIBE_ENABLED = process.env.KESTREL_TRANSCRIBE !== "0" && Boolean(OPENAI_API_KEY);
+const transcriptCache = new TranscriptCache();
 
 const MODEL_CHOICES = [
   { name: "Opus 5.5 (claude-agent/opus · default)", value: "claude-agent/opus" },
@@ -414,8 +426,10 @@ async function startEventStream(): Promise<void> {
   }
 }
 
-async function downloadAttachments(message: Message): Promise<string[]> {
-  const saved: string[] = [];
+type SavedAttachment = { path: string; audio: boolean; duration: number | null };
+
+async function downloadAttachments(message: Message): Promise<SavedAttachment[]> {
+  const saved: SavedAttachment[] = [];
   for (const att of [...message.attachments.values()].slice(0, 4)) {
     if ((att.size || 0) > 15 * 1024 * 1024) continue;
     try {
@@ -425,7 +439,7 @@ async function downloadAttachments(message: Message): Promise<string[]> {
       const safeName = basename(att.name || "file").replace(/[^A-Za-z0-9._-]/g, "_");
       const dest = join(ATTACH_DIR, `${message.id}-${safeName}`);
       await writeFile(dest, buf);
-      saved.push(dest);
+      saved.push({ path: dest, audio: isAudioAttachment(att), duration: att.duration ?? null });
     } catch {
       // ignore
     }
@@ -470,7 +484,12 @@ async function fetchRecentHistory(message: Message, afterDiscordId?: string): Pr
     for (const m of items) {
       const who = m.author.id === client.user?.id ? "kestrel" : `@${m.author.username}`;
       const body = (m.content || "").replace(/\s+/g, " ").trim().slice(0, 280);
-      const att = m.attachments.size > 0 ? ` [${m.attachments.size} attachment(s)]` : "";
+      const voice = transcriptCache.get(m.id);
+      const att = voice
+        ? ` ${formatHistoryVoice(voice)}`
+        : m.attachments.size > 0
+          ? ` [${m.attachments.size} attachment(s)]`
+          : "";
       if (body || att) lines.push(`${who}: ${body}${att}`);
     }
   } catch {
@@ -739,10 +758,27 @@ client.on("messageCreate", async (message) => {
       }
     }
 
-    const attachmentNote =
-      attachments.length > 0
-        ? `\n[attached files saved locally: ${attachments.join(", ")}]`
-        : "";
+    const notes: string[] = [];
+    const audio = TRANSCRIBE_ENABLED ? attachments.filter((a) => a.audio) : [];
+    const other = attachments.filter((a) => !audio.includes(a));
+    if (audio.length > 0 && "sendTyping" in message.channel) {
+      (message.channel as SendableChannels).sendTyping().catch(() => {});
+    }
+    const transcripts = await Promise.all(
+      audio.map((a) => transcribeFile(a.path, { apiKey: OPENAI_API_KEY, models: TRANSCRIBE_MODELS })),
+    );
+    const voiceTexts: string[] = [];
+    audio.forEach((a, i) => {
+      const result = transcripts[i];
+      if (result.ok) voiceTexts.push(result.text);
+      else console.error(`kestrel-discord: transcription failed for ${a.path}: ${result.error}`);
+      notes.push(formatTranscriptNote(a.path, result, a.duration));
+    });
+    if (voiceTexts.length > 0) transcriptCache.set(message.id, voiceTexts.join(" "));
+    if (other.length > 0) {
+      notes.push(`[attached files saved locally: ${other.map((a) => a.path).join(", ")}]`);
+    }
+    const attachmentNote = notes.length > 0 ? `\n${notes.join("\n")}` : "";
 
     const promptText = `${historyBlock}[discord ${channelLabel} | @${message.author.username}]: ${replyQuote}${text}${attachmentNote}`.trim();
     if (!promptText) return;

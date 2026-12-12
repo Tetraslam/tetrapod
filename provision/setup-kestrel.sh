@@ -54,8 +54,13 @@ if [ -z "$DISCORD_TOKEN" ]; then
   echo "ERROR: could not resolve Discord bot token" >&2
   exit 1
 fi
+OPENAI_KEY="$(opa read 'op://Agents/OpenAI API Key/credential' 2>/dev/null || true)"
+if [ -z "$OPENAI_KEY" ]; then
+  echo "WARN: no OpenAI key in 1Password; Discord voice messages will not be transcribed" >&2
+fi
 {
   printf 'DISCORD_TOKEN=%s\n' "$DISCORD_TOKEN"
+  [ -n "$OPENAI_KEY" ] && printf 'OPENAI_API_KEY=%s\n' "$OPENAI_KEY"
   printf 'MENTION_EXEMPT_CHANNELS=1475401568173162578\n'
   printf 'KESTREL_DEFAULT_MODEL=claude-agent/opus\n'
 } | sudo tee /opt/tetrapod/kestrel-discord.env >/dev/null
@@ -64,7 +69,7 @@ sudo chmod 600 /opt/tetrapod/kestrel-discord.env
 
 echo "==> deploying /opt/tetrapod/kestrel-discord"
 sudo install -d -o tetraslam -g tetraslam /opt/tetrapod/kestrel-discord /opt/tetrapod/kestrel
-cp "$HERE/kestrel-discord/package.json" "$HERE/kestrel-discord/index.ts" /opt/tetrapod/kestrel-discord/
+cp "$HERE/kestrel-discord/package.json" "$HERE/kestrel-discord/index.ts" "$HERE/kestrel-discord/transcribe.ts" /opt/tetrapod/kestrel-discord/
 (cd /opt/tetrapod/kestrel-discord && bun install --silent)
 
 echo "==> stopping legacy nullclaw services"
