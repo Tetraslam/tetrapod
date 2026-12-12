@@ -6,6 +6,7 @@ import { h } from "./util";
  */
 const LINES: Record<string, string> = {
   "openai/gpt-6.2-astra": "#4a90f0",
+  "openai/gpt-6.3-astra": "#a3ce52",
   "openai/gpt-6.1-terra": "#35a56b",
   "openai/gpt-6.2-sol": "#f07a2b",
   "openai/gpt-6-luna": "#a9b0b8",

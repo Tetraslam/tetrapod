@@ -28,6 +28,7 @@ type Contender = {
 // Strictly subscription-backed models (ChatGPT OAuth + personal Claude Agent).
 const CANDIDATE_ROSTER: Contender[] = [
   { id: "openai/gpt-6.2-astra", provider: "openai", ticker: "gpt-6.2-astra", label: "openai/gpt-6.2-astra", color: "#38bdf8" },
+  { id: "openai/gpt-6.3-astra", provider: "openai", ticker: "gpt-6.3-astra", label: "openai/gpt-6.3-astra", color: "#a3ce52" },
   { id: "openai/gpt-6.1-terra", provider: "openai", ticker: "gpt-6.1-terra", label: "openai/gpt-6.1-terra", color: "#34d399" },
   { id: "openai/gpt-6.2-sol", provider: "openai", ticker: "gpt-6.2-sol", label: "openai/gpt-6.2-sol", color: "#a78bfa" },
   { id: "openai/gpt-6-luna", provider: "openai", ticker: "gpt-6-luna", label: "openai/gpt-6-luna", color: "#2dd4bf" },

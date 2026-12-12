@@ -8,7 +8,7 @@ const live = process.env.ARENA_ORIGIN || "https://arena.tetraslam.world";
  * built and looked at without an Authelia session. It never ships: this only exists in `vite dev`.
  */
 function mockAdmin(): Plugin {
-  const roster = ["openai/gpt-6.2-astra", "openai/gpt-6.1-terra", "openai/gpt-6.2-sol", "claude-agent/sonnet", "claude-agent/opus"].map(
+  const roster = ["openai/gpt-6.2-astra", "openai/gpt-6.1-terra", "openai/gpt-6.2-sol", "claude-agent/sonnet", "claude-agent/opus", "openai/gpt-6.3-astra"].map(
     (id) => ({ id, provider: id.split("/")[0], ticker: id.split("/")[1], label: id, color: "#888" }),
   );
   const state = {
