@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>window into tetrapod</title>
+<style>
+  :root {
+    --graphite: #19181b;
+    --ash: #34313a;
+    --smoke: #6e6973;
+    --rose: #d6a3a6;
+    --bone: #ece4df;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--graphite); color: var(--bone); }
+  body {
+    font: 13px/1.5 ui-monospace, "JetBrains Mono", "IBM Plex Mono", Menlo, monospace;
+    overflow: hidden;
+  }
+  canvas {
+    position: fixed; inset: 0; width: 100vw; height: 100vh;
+    image-rendering: pixelated;
+  }
+  .panel {
+    position: fixed; left: clamp(16px, 5vw, 64px); bottom: clamp(16px, 6vh, 72px);
+    width: min(420px, calc(100vw - 32px));
+    padding: 18px 20px 16px;
+    background: rgba(25, 24, 27, 0.82);
+    border: 1px solid var(--ash);
+    box-shadow: 4px 4px 0 var(--ash);
+  }
+  h1 {
+    font-size: 13px; font-weight: 600; letter-spacing: 0.12em; text-transform: lowercase;
+    color: var(--rose); margin-bottom: 2px;
+  }
+  .sub { color: var(--smoke); margin-bottom: 14px; }
+  .row { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 5px 0; border-top: 1px dashed var(--ash); }
+  .k { color: var(--smoke); }
+  .v { color: var(--bone); }
+  .v em { font-style: normal; color: var(--rose); }
+  .bar { height: 6px; margin-top: 6px; background: var(--ash); position: relative; }
+  .bar > i { position: absolute; inset: 0 auto 0 0; background: var(--rose); }
+  .foot { margin-top: 12px; color: var(--smoke); font-size: 11px; }
+  a { color: var(--rose); }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="panel">
+  <h1>window into tetrapod</h1>
+  <div class="sub" id="where">us-west-2 · arm64 graviton · <span id="clock"></span> in sf</div>
+  <div class="row"><div class="k">arena</div><div class="v" id="arena"></div></div>
+  <div class="row"><div class="k">downloads</div><div class="v" id="dl"></div></div>
+  <div class="row"><div class="k">library</div><div class="v" id="lib"></div></div>
+  <div class="row"><div class="k">kestrel</div><div class="v" id="me"></div></div>
+  <div class="foot" id="foot"></div>
+</div>
+<script>
+const DATA = /*__DATA__*/{"ts":0,"arena":null,"dl":null,"note":"waiting for the first snapshot"}/*__END__*/;
+
+// ---------- panel ----------
+const $ = (id) => document.getElementById(id);
+function sfTime(d) {
+  return d.toLocaleTimeString("en-US", { timeZone: "America/Los_Angeles", hour: "2-digit", minute: "2-digit", hour12: false });
+}
+function ago(ms) {
+  const m = Math.round(ms / 60000);
+  if (m < 1) return "just now";
+  if (m < 60) return m + " min ago";
+  const h = Math.round(m / 60);
+  return h + (h === 1 ? " hour ago" : " hours ago");
+}
+function fill() {
+  const a = DATA.arena;
+  if (!a) $("arena").textContent = "quiet";
+  else if (a.idle) $("arena").innerHTML = "off-air";
+  else {
+    const hp = Math.max(0, Math.min(1, a.hp));
+    $("arena").innerHTML =
+      "<em>" + a.model + "</em> on " + a.map + "<br>wave " + a.wave + " · core " + Math.round(hp * 100) + "%" +
+      '<div class="bar"><i style="width:' + (hp * 100).toFixed(1) + '%"></i></div>';
+  }
+  const d = DATA.dl;
+  if (!d) $("dl").textContent = "unknown";
+  else if (d.active === 0) $("dl").textContent = "nothing incoming · seeding " + d.seeding;
+  else $("dl").innerHTML = "<em>" + d.active + "</em> incoming at " + d.mbps.toFixed(1) + " MB/s · seeding " + d.seeding;
+  $("lib").textContent = DATA.lib || "films, shows, manga";
+  $("me").textContent = DATA.note || "asleep until someone says hi";
+  $("foot").textContent = DATA.ts ? "snapshot " + ago(Date.now() - DATA.ts) + " · redrawn every ten minutes" : "no snapshot yet";
+  $("clock").textContent = sfTime(new Date());
+}
+fill();
+setInterval(fill, 30000);
+
+// ---------- dithered scene ----------
+const c = $("c");
+const ctx = c.getContext("2d");
+const SCALE = 3;               // one dither pixel = 3x3 screen pixels
+const BAYER = [
+  0, 32, 8, 40, 2, 34, 10, 42,
+  48, 16, 56, 24, 50, 18, 58, 26,
+  12, 44, 4, 36, 14, 46, 6, 38,
+  60, 28, 52, 20, 62, 30, 54, 22,
+  3, 35, 11, 43, 1, 33, 9, 41,
+  51, 19, 59, 27, 49, 17, 57, 25,
+  15, 47, 7, 39, 13, 45, 5, 37,
+  63, 31, 55, 23, 61, 29, 53, 21,
+].map((v) => (v + 0.5) / 64);
+const PAL = [[25, 24, 27], [52, 49, 58], [214, 163, 166], [236, 228, 223]];
+
+let W = 0, H = 0, img = null;
+function resize() {
+  W = Math.ceil(innerWidth / SCALE);
+  H = Math.ceil(innerHeight / SCALE);
+  c.width = W; c.height = H;
+  img = ctx.createImageData(W, H);
+}
+addEventListener("resize", resize);
+resize();
+
+// cheap value noise
+function hash(x, y) {
+  let h = x * 374761393 + y * 668265263;
+  h = (h ^ (h >>> 13)) * 1274126177;
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+function noise(x, y) {
+  const xi = Math.floor(x), yi = Math.floor(y);
+  const xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = hash(xi, yi), b = hash(xi + 1, yi), c2 = hash(xi, yi + 1), d = hash(xi + 1, yi + 1);
+  return a + (b - a) * u + (c2 - a) * v + (a - b - c2 + d) * u * v;
+}
+function fbm(x, y) {
+  return 0.55 * noise(x, y) + 0.3 * noise(x * 2.1, y * 2.1) + 0.15 * noise(x * 4.3, y * 4.3);
+}
+
+// sun/moon position from san francisco local time
+function sky() {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", minute: "numeric", hour12: false }).formatToParts(new Date());
+  const h = Number(parts.find((p) => p.type === "hour").value) % 24;
+  const m = Number(parts.find((p) => p.type === "minute").value);
+  const t = (h + m / 60) / 24;                 // 0..1 through the day
+  const day = Math.max(0, Math.sin((t - 0.25) * Math.PI * 2)); // 0 at night, 1 at noon
+  const arc = ((t + 0.75) % 0.5) * 2;           // sun by day, moon by night
+  return { day, x: 0.12 + arc * 0.76, y: 0.62 - Math.sin(arc * Math.PI) * 0.42 };
+}
+
+// activity drives how much the fog moves
+const busy = Math.min(1, ((DATA.dl && DATA.dl.mbps) || 0) / 30 + (DATA.arena && !DATA.arena.idle ? 0.3 : 0));
+
+function frame(now) {
+  const s = sky();
+  const t = now / 1000;
+  const px = img.data;
+  const horizon = H * 0.72;
+  const sx = s.x * W, sy = s.y * H, sr = Math.min(W, H) * 0.07;
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      let lum;
+      if (y < horizon) {
+        // sky: darker at top, brighter toward horizon, brighter by day
+        const g = y / horizon;
+        lum = 0.08 + g * (0.18 + s.day * 0.35);
+        const f = fbm(x / 38 + t * (0.02 + busy * 0.05), y / 22);
+        lum += (f - 0.5) * (0.22 + s.day * 0.1);
+        const dx = x - sx, dy = (y - sy) * 1.1;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < sr) lum = 1.0;
+        else lum += Math.max(0, 1 - dist / (sr * 5)) * 0.35;
+      } else {
+        // water: mirrored, broken up by ripples
+        const my = horizon - (y - horizon) * 1.6;
+        const ripple = Math.sin(y * 0.9 - t * 1.4 + noise(x / 9, y / 3) * 5) * 0.5 + 0.5;
+        const dx = x - sx;
+        const glint = Math.max(0, 1 - Math.abs(dx) / (sr * (1.2 + (y - horizon) / 18))) * ripple;
+        lum = 0.06 + (my / horizon) * 0.12 * (0.6 + s.day) + glint * 0.7;
+      }
+      lum = Math.max(0, Math.min(1, lum));
+      const th = BAYER[(y & 7) * 8 + (x & 7)];
+      // 4-level ordered dither across the palette
+      const scaled = lum * 3;
+      const base = Math.floor(scaled);
+      const idx = Math.min(3, base + (scaled - base > th ? 1 : 0));
+      const col = PAL[idx];
+      const o = (y * W + x) * 4;
+      px[o] = col[0]; px[o + 1] = col[1]; px[o + 2] = col[2]; px[o + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  setTimeout(() => requestAnimationFrame(frame), 90); // ~10fps is plenty for fog
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
