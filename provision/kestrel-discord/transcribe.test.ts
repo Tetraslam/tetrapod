@@ -78,7 +78,12 @@ describe("transcribeFile", () => {
         calls,
       ),
     });
-    expect(res).toEqual({ ok: true, text: "fallback works", model: "b" });
+    expect(res).toEqual({
+      ok: true,
+      text: "fallback works",
+      model: "b",
+      skipped: ["a: busy", "a: socket hang up"],
+    });
     expect(calls.map((c) => c.model)).toEqual(["a", "a", "b"]);
   });
 
@@ -106,6 +111,15 @@ describe("transcribeFile", () => {
       fetchImpl: fakeFetch([{ status: 401, body: { error: { message: "bad key" } } }], []),
     });
     expect(res).toEqual({ ok: false, error: "a: bad key" });
+  });
+
+  test("an empty transcript falls back and is recorded as skipped", async () => {
+    const res = await transcribeFile(await audioFile(), {
+      apiKey: "k",
+      models: ["a", "b"],
+      fetchImpl: fakeFetch([{ status: 200, body: { text: "" } }, { status: 200, body: { text: "Meow." } }], []),
+    });
+    expect(res).toEqual({ ok: true, text: "Meow.", model: "b", skipped: ["a: empty transcript"] });
   });
 
   test("empty transcripts are failures, not blank prompts", async () => {

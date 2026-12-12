@@ -809,7 +809,12 @@ client.on("messageCreate", async (message) => {
     const voiceTexts: string[] = [];
     audio.forEach((a, i) => {
       const result = transcripts[i];
-      if (result.ok) voiceTexts.push(result.text);
+      if (result.ok) {
+        voiceTexts.push(result.text);
+        if (result.skipped?.length) {
+          console.warn(`kestrel-discord: transcription fell back to ${result.model} for ${a.path}: ${result.skipped.join("; ")}`);
+        }
+      }
       else console.error(`kestrel-discord: transcription failed for ${a.path}: ${result.error}`);
       notes.push(formatTranscriptNote(a.path, result, a.duration));
     });
