@@ -1,0 +1,9 @@
+#!/bin/sh
+# ImageMagick 7 `magick` shim over Ubuntu's ImageMagick 6 (no IM7 arm64 package).
+# Installed by kestrel for sakuga; subcommands map to the IM6 tools.
+case "$1" in
+  identify|montage|compare|composite|mogrify|conjure|stream|import|animate|display)
+    tool="$1"; shift; exec "$tool" "$@" ;;
+  convert) shift; exec convert "$@" ;;
+  *) exec convert "$@" ;;
+esac

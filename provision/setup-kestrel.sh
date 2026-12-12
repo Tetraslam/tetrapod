@@ -63,6 +63,10 @@ done
 [ -f "$HOME/Programming/tetrastack/SKILL.md" ] && ln -sfn "$HOME/Programming/tetrastack" "$HOME/.agents/skills/tetrastack"
 [ -d "$HOME/Programming/runs/skill/runs" ] && ln -sfn "$HOME/Programming/runs/skill/runs" "$HOME/.agents/skills/runs"
 ln -sfn "$HOME/.config/opencode/events/emit.mjs" "$HOME/.local/bin/emit"
+# sakuga shells out to ImageMagick 7's `magick`; Ubuntu arm64 only ships IM6.
+if ! command -v magick >/dev/null 2>&1 || [ -L "$HOME/.local/bin/magick" ] || grep -q "IM6" "$HOME/.local/bin/magick" 2>/dev/null; then
+  install -m755 "$HERE/bin/magick-im6-shim" "$HOME/.local/bin/magick"
+fi
 chmod +x "$HOME/.config/opencode/events/emit.mjs" "$HOME/.config/opencode/events/eventsd.mjs"
 if [ ! -x "$HOME/.local/bin/runsd" ] && [ -x "$HOME/.cargo/bin/cargo" ] && [ -d "$HOME/Programming/runs" ]; then
   echo "==> building runs + runsd from source (no aarch64 linux release yet)"
