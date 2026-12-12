@@ -69,7 +69,7 @@ sudo chmod 600 /opt/tetrapod/kestrel-discord.env
 
 echo "==> deploying /opt/tetrapod/kestrel-discord"
 sudo install -d -o tetraslam -g tetraslam /opt/tetrapod/kestrel-discord /opt/tetrapod/kestrel
-cp "$HERE/kestrel-discord/package.json" "$HERE/kestrel-discord/index.ts" "$HERE/kestrel-discord/transcribe.ts" /opt/tetrapod/kestrel-discord/
+cp "$HERE/kestrel-discord/package.json" "$HERE/kestrel-discord/index.ts" "$HERE/kestrel-discord/transcribe.ts" "$HERE/kestrel-discord/reactions.ts" /opt/tetrapod/kestrel-discord/
 (cd /opt/tetrapod/kestrel-discord && bun install --silent)
 
 echo "==> stopping legacy nullclaw services"

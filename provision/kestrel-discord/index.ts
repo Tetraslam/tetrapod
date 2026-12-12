@@ -21,6 +21,7 @@ import {
   parseModels,
   transcribeFile,
 } from "./transcribe";
+import { ReactionBuffer, emojiLabel, formatReactions, snippetOf } from "./reactions";
 
 const OPENCODE_URL = (process.env.OPENCODE_URL || "http://127.0.0.1:4096").replace(/\/+$/, "");
 const OPENCODE_PASSWORD = process.env.OPENCODE_PASSWORD || "";
@@ -40,6 +41,7 @@ const OPENAI_API_KEY = process.env.OPENAI_API_KEY || "";
 const TRANSCRIBE_MODELS = parseModels(process.env.KESTREL_TRANSCRIBE_MODELS);
 const TRANSCRIBE_ENABLED = process.env.KESTREL_TRANSCRIBE !== "0" && Boolean(OPENAI_API_KEY);
 const transcriptCache = new TranscriptCache();
+const reactionBuffer = new ReactionBuffer();
 
 const MODEL_CHOICES = [
   { name: "Opus 5.5 (claude-agent/opus · default)", value: "claude-agent/opus" },
@@ -257,8 +259,10 @@ const client = new Client({
     GatewayIntentBits.GuildMessages,
     GatewayIntentBits.DirectMessages,
     GatewayIntentBits.MessageContent,
+    GatewayIntentBits.GuildMessageReactions,
+    GatewayIntentBits.DirectMessageReactions,
   ],
-  partials: [Partials.Channel, Partials.Message],
+  partials: [Partials.Channel, Partials.Message, Partials.Reaction, Partials.User],
 });
 
 async function registerSlashCommands(): Promise<void> {
@@ -463,7 +467,11 @@ function shouldRespond(message: Message): boolean {
   return false;
 }
 
-async function fetchRecentHistory(message: Message, afterDiscordId?: string): Promise<string> {
+async function fetchRecentHistory(
+  message: Message,
+  afterDiscordId?: string,
+  shownIds: Set<string> = new Set(),
+): Promise<string> {
   const lines: string[] = [];
   try {
     // If this is the first turn in a Discord thread, pull the starter message it branched from!
@@ -490,7 +498,11 @@ async function fetchRecentHistory(message: Message, afterDiscordId?: string): Pr
         : m.attachments.size > 0
           ? ` [${m.attachments.size} attachment(s)]`
           : "";
-      if (body || att) lines.push(`${who}: ${body}${att}`);
+      const reacts = formatReactions(
+        [...m.reactions.cache.values()].map((r) => ({ emoji: emojiLabel(r.emoji), count: r.count ?? 0 })),
+      );
+      shownIds.add(m.id);
+      if (body || att) lines.push(`${who}: ${body}${att}${reacts}`);
     }
   } catch {
     // ignore fetch issues
@@ -726,6 +738,31 @@ client.on("interactionCreate", async (interaction) => {
   }
 });
 
+// Reactions on kestrel's own messages are buffered (never trigger a turn) and
+// flushed into the next prompt for that channel.
+async function bufferReaction(reaction: any, user: any, removed: boolean): Promise<void> {
+  try {
+    if (user?.bot) return;
+    if (reaction.partial) reaction = await reaction.fetch();
+    let msg = reaction.message;
+    if (msg.partial) msg = await msg.fetch();
+    if (!client.user || msg.author?.id !== client.user.id) return;
+    if (!state.channels[msg.channelId]) return;
+    const who = user?.partial ? await user.fetch().catch(() => user) : user;
+    reactionBuffer.add(msg.channelId, {
+      messageId: msg.id,
+      snippet: snippetOf(msg.content || ""),
+      emoji: emojiLabel(reaction.emoji),
+      user: `@${who?.username || "someone"}`,
+      removed,
+    });
+  } catch (err) {
+    console.error("kestrel-discord: reaction handling error:", err);
+  }
+}
+client.on("messageReactionAdd", (reaction, user) => void bufferReaction(reaction, user, false));
+client.on("messageReactionRemove", (reaction, user) => void bufferReaction(reaction, user, true));
+
 client.on("messageCreate", async (message) => {
   if (!shouldRespond(message)) return;
 
@@ -745,7 +782,9 @@ client.on("messageCreate", async (message) => {
           : message.channelId;
 
     const entry = await ensureChannelSession(message.channelId, channelLabel);
-    const historyBlock = await fetchRecentHistory(message, entry.lastSeenDiscordMessageID);
+    const shownIds = new Set<string>();
+    const historyBlock = await fetchRecentHistory(message, entry.lastSeenDiscordMessageID, shownIds);
+    const reactionNote = reactionBuffer.flush(message.channelId, shownIds);
     entry.lastSeenDiscordMessageID = message.id;
     await saveState();
     const attachments = await downloadAttachments(message);
@@ -780,7 +819,7 @@ client.on("messageCreate", async (message) => {
     }
     const attachmentNote = notes.length > 0 ? `\n${notes.join("\n")}` : "";
 
-    const promptText = `${historyBlock}[discord ${channelLabel} | @${message.author.username}]: ${replyQuote}${text}${attachmentNote}`.trim();
+    const promptText = `${historyBlock}${reactionNote}[discord ${channelLabel} | @${message.author.username}]: ${replyQuote}${text}${attachmentNote}`.trim();
     if (!promptText) return;
 
     if (message.channel.isTextBased() && "sendTyping" in message.channel) {
