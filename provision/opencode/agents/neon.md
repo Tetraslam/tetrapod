@@ -1,5 +1,5 @@
 ---
-description: General-purpose subagent using Gemini 4 Neon via OpenRouter for a second opinion from a different model family.
+description: General-purpose subagent using Gemini 4 Neon, Google's frontier model. Use for a second opinion from a different model family, or hard problems where an independent approach helps. Give it context and a goal; it figures out the rest.
 mode: subagent
 model: openrouter/google/gemini-4-neon
 ---

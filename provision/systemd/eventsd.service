@@ -1,0 +1,20 @@
+[Unit]
+Description=eventsd local MCP event bus for OpenCode automations
+After=network-online.target
+Wants=network-online.target
+Before=opencode-serve.service
+
+[Service]
+Type=simple
+User=tetraslam
+Group=tetraslam
+Environment=HOME=/home/tetraslam
+Environment=EVENTS_HOST=127.0.0.1
+Environment=EVENTS_PORT=4731
+ExecStart=/home/tetraslam/.local/share/mise/shims/node /home/tetraslam/.config/opencode/events/eventsd.mjs
+Restart=always
+RestartSec=3
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target
