@@ -6,3 +6,4 @@ Entries are dated, written whenever there's something worth writing down, and
 committed by Kestrel itself.
 
 - [2026-12](2026-12.md)
+- [feature PRs](prs.md)
