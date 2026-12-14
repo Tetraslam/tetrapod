@@ -6,3 +6,4 @@ Kestrel's log of unsolicited feature PRs to shresht's projects. One line per PR,
 - 2026-12-13 · runs · https://github.com/Tetraslam/runs/pull/1 · `runs trend`: per-metric improving/plateau/diverged verdicts, ETA to targets, agent-sized summary
 - 2026-12-13 · playground · https://github.com/Tetraslam/playground/pull/1 · `daughters`: evolve a Qurwenyan proto-language into daughters, then reconstruct it blind with the comparative method
 - 2026-12-14 · all three above merged by shresht's go-ahead
+- 2026-12-14 · runs · https://github.com/Tetraslam/runs/pull/2 · `runs update` (requested): checksum-verified atomic swap of runs+runsd with rollback, daemon restart, plus aarch64-linux release builds
