@@ -111,13 +111,20 @@ sudo cp "$HERE/systemd/opencode-serve.service" \
         "$HERE/systemd/kestrel-discord.service" \
         "$HERE/systemd/kestrel-kuma-push.service" \
         "$HERE/systemd/kestrel-kuma-push.timer" \
-        "$HERE/systemd/eventsd.service" \
-        "$HERE/systemd/runsd.service" /etc/systemd/system/
+        "$HERE/systemd/eventsd.service" /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now eventsd.service
 sudo systemctl restart eventsd.service
-if [ -x "$HOME/.local/bin/runsd" ]; then
-  sudo systemctl enable --now runsd.service
+if [ -x "$HOME/.local/bin/runsd" ] && [ -f "$HOME/Programming/runs/systemd/runsd.service" ]; then
+  # runsd is a systemd *user* service (upstream unit) so `runs update` can
+  # restart it without sudo; linger keeps it running with no login session.
+  sudo systemctl disable --now runsd.service 2>/dev/null || true
+  sudo rm -f /etc/systemd/system/runsd.service
+  sudo loginctl enable-linger "$USER"
+  mkdir -p "$HOME/.config/systemd/user"
+  cp "$HOME/Programming/runs/systemd/runsd.service" "$HOME/.config/systemd/user/runsd.service"
+  XDG_RUNTIME_DIR="/run/user/$(id -u)" systemctl --user daemon-reload
+  XDG_RUNTIME_DIR="/run/user/$(id -u)" systemctl --user enable --now runsd.service
 fi
 sudo systemctl enable --now opencode-serve.service
 for _ in $(seq 1 20); do
