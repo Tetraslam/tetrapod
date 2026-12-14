@@ -68,13 +68,19 @@ if ! command -v magick >/dev/null 2>&1 || [ -L "$HOME/.local/bin/magick" ] || gr
   install -m755 "$HERE/bin/magick-im6-shim" "$HOME/.local/bin/magick"
 fi
 chmod +x "$HOME/.config/opencode/events/emit.mjs" "$HOME/.config/opencode/events/eventsd.mjs"
-if [ ! -x "$HOME/.local/bin/runsd" ] && [ -x "$HOME/.cargo/bin/cargo" ] && [ -d "$HOME/Programming/runs" ]; then
-  echo "==> building runs + runsd from source (no aarch64 linux release yet)"
-  (cd "$HOME/Programming/runs" && export PATH="$HOME/.cargo/bin:$PATH" \
-    && (cd web && npx --yes pnpm@10 install --frozen-lockfile && npx --yes pnpm@10 run build) \
-    && ./scripts/fetch-opentui.sh \
-    && cargo build --release --bin runs --bin runsd \
-    && install -m755 target/release/runs target/release/runsd "$HOME/.local/bin/") || echo "WARN: runs build failed" >&2
+if [ ! -x "$HOME/.local/bin/runsd" ]; then
+  echo "==> installing runs + runsd from the latest release (checksum-verified)"
+  tmp="$(mktemp -d)"
+  arch="$(uname -m)-unknown-linux-gnu"
+  if (cd "$tmp" && gh release download -R Tetraslam/runs -p "runs-*-${arch}.tar.gz" -p SHA256SUMS \
+      && grep -- "-${arch}.tar.gz" SHA256SUMS | sha256sum -c - \
+      && tar -xzf runs-*-"${arch}".tar.gz \
+      && install -m755 runs-*-"${arch}"/runs runs-*-"${arch}"/runsd "$HOME/.local/bin/"); then
+    :
+  else
+    echo "WARN: runs release install failed" >&2
+  fi
+  rm -rf "$tmp"
 fi
 
 DISCORD_TOKEN="$(opa read 'op://Agents/NULLCLAW_DISCORD/bot token' 2>/dev/null || opa read 'op://Agents/NULLCLAW_DISCORD/token' 2>/dev/null || true)"
