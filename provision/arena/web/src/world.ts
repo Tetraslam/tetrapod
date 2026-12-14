@@ -649,7 +649,8 @@ export class World {
       if (u.u.team !== v.b.team && Math.abs(u.x - v.cx) < 16 && Math.abs(u.y - v.cy) < 16) return true;
     }
     for (const b of frame.bullets || []) {
-      if (b[6] !== v.b.team && Math.abs(b[1] + 0.5 - v.cx) < 6 && Math.abs(b[2] + 0.5 - v.cy) < 6) return true;
+      if (b[6] !== v.b.team && Math.abs(b[1] + 0.5 - v.cx) < 6 && Math.abs(b[2] + 0.5 - v.cy) < 6)
+        return true;
     }
     return false;
   }

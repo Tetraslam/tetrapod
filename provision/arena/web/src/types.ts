@@ -74,7 +74,9 @@ export type FrameDelta = {
   bUpd: Array<[number, number, number, number, number]>;
   powerLinks?: Array<[number, number, number, number]>;
   units: Array<[number, string, string, number, number, number, number, number, number, number, number]>;
-  bullets: Array<[number, number, number, number, number, number, string, number, number, string, number, number]>;
+  bullets: Array<
+    [number, number, number, number, number, number, string, number, number, string, number, number]
+  >;
   beams: Array<[number, number, number, number, number, number, string, number, string]>;
   iPal: string[];
   ci: number[];
