@@ -45,7 +45,8 @@ sudo apt-get install -y \
   smartmontools nvme-cli unattended-upgrades zram-tools \
   restic rsync sqlite3 dnsutils tree \
   gh gum glow 1password-cli \
-  python3-venv xz-utils
+  python3-venv xz-utils \
+  pkg-config libfontconfig-dev
 
 # ubuntu's debianisms
 sudo ln -sf "$(command -v fdfind)" /usr/local/bin/fd
