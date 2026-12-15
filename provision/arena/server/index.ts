@@ -25,7 +25,8 @@ type Contender = {
   color: string;
 };
 
-// Strictly subscription-backed models (ChatGPT OAuth + personal Claude Agent).
+// Subscription-backed models (ChatGPT OAuth + personal Claude Agent), plus
+// pay-per-token OpenRouter models for families we have no subscription for.
 const CANDIDATE_ROSTER: Contender[] = [
   { id: "openai/gpt-6.2-astra", provider: "openai", ticker: "gpt-6.2-astra", label: "openai/gpt-6.2-astra", color: "#38bdf8" },
   { id: "openai/gpt-6.3-astra", provider: "openai", ticker: "gpt-6.3-astra", label: "openai/gpt-6.3-astra", color: "#a3ce52" },
@@ -36,7 +37,11 @@ const CANDIDATE_ROSTER: Contender[] = [
   { id: "claude-agent/opus", provider: "claude-agent", ticker: "claude-opus-5.5", label: "claude-agent/opus", color: "#fb7185" },
   { id: "claude-agent/fable", provider: "claude-agent", ticker: "claude-fable-5.2", label: "claude-agent/fable", color: "#f472b6" },
   { id: "claude-agent/haiku", provider: "claude-agent", ticker: "claude-haiku-5.5", label: "claude-agent/haiku", color: "#fbbf24" },
+  { id: "openrouter/google/gemini-4-neon", provider: "openrouter", ticker: "gemini-4-neon", label: "google/gemini-4-neon", color: "#60a5fa" },
 ];
+
+// Providers whose active OpenCode credential makes their models eligible.
+const ROSTER_PROVIDERS = new Set(["openai", "claude-agent", "openrouter"]);
 
 const MAP_ROTATION = [
   "Ancient Caldera",
@@ -620,7 +625,7 @@ async function refreshActiveRoster(): Promise<void> {
     const creds: any[] = Array.isArray(raw) ? raw : Array.isArray(raw?.data) ? raw.data : [];
     const activeProviders = new Set(
       creds
-        .filter((c) => c?.active && (c?.integrationID === "openai" || c?.integrationID === "claude-agent"))
+        .filter((c) => c?.active && ROSTER_PROVIDERS.has(String(c?.integrationID)))
         .map((c) => String(c.integrationID))
     );
     const next = CANDIDATE_ROSTER.filter((c) => activeProviders.has(c.provider));
