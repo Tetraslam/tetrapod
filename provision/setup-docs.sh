@@ -52,10 +52,9 @@ else
 fi
 
 echo "==> syncing Authelia users & rules (adds ruby in group:docs)"
-if command -v public-services-provision >/dev/null 2>&1; then
-  "$HERE/bin/public-services-provision"
-  sudo docker restart provision-authelia-1
-fi
+sudo install -m755 "$HERE/bin/public-services-provision" /usr/local/bin/public-services-provision
+bash "$HERE/bin/public-services-provision"
+sudo docker restart provision-authelia-1
 
 echo "==> installing & starting tetrapod-docs.service"
 sudo cp "$HERE/systemd/tetrapod-docs.service" /etc/systemd/system/
