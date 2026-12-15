@@ -628,6 +628,23 @@ async function refreshActiveRoster(): Promise<void> {
         .filter((c) => c?.active && ROSTER_PROVIDERS.has(String(c?.integrationID)))
         .map((c) => String(c.integrationID))
     );
+    // Providers configured through an environment variable (e.g. OPENROUTER_API_KEY
+    // in opencode-serve.env) don't show up as credentials; count their connections.
+    try {
+      const ir = await fetch(`${OPENCODE_URL}/api/integration`, { headers, signal: AbortSignal.timeout(4000) });
+      if (ir.ok) {
+        const iraw = (await ir.json()) as any;
+        const ints: any[] = Array.isArray(iraw) ? iraw : Array.isArray(iraw?.data) ? iraw.data : [];
+        for (const it of ints) {
+          const id = String(it?.id);
+          if (ROSTER_PROVIDERS.has(id) && Array.isArray(it?.connections) && it.connections.some((c: any) => c?.type === "env")) {
+            activeProviders.add(id);
+          }
+        }
+      }
+    } catch {
+      // credentials alone still work
+    }
     const next = CANDIDATE_ROSTER.filter((c) => activeProviders.has(c.provider));
     if (next.length > 0) {
       availableRoster = next;
