@@ -10,3 +10,6 @@ Kestrel's log of unsolicited feature PRs to shresht's projects. One line per PR,
 - 2026-12-15 · sakuga · https://github.com/Tetraslam/sakuga/pull/1 · `look --motion`: per-frame change graph + motion heatmap, flags freezes, judder, cuts, flicker, loop seams
 - 2026-12-15 · omavn · https://github.com/Tetraslam/omavn/pull/1 · `omavn saves` backup/history/restore with auto-snapshots before each session and before remove; fixes ren'py save scoping
 - 2026-12-15 · tetrachromatic · https://github.com/Tetraslam/tetrachromatic/pull/1 · kit: six "stray cursors" to pounce across woods and caves, bonus ending; works around a GBDK 4.6.0 miscompile
+- 2026-12-16 · keeling · https://github.com/Tetraslam/keeling/pull/1 · lesson 03 / carbonate.py: uptake ceiling P from real carbonate chemistry (0.905 at 2°C, 0.819 at 25°C), cross-checked against PyCO2SYS
+- 2026-12-16 · post · https://github.com/Tetraslam/post/pull/2 · `postd query` / `postd show`: read-only agent CLI over the local mail store, text or --json
+- 2026-12-16 · athanor · https://github.com/Tetraslam/athanor/pull/1 · `athanor.overhang`: finds unsupported faces and paints them on a from-below sheet; catalogues the existing parts' overhangs in tests
