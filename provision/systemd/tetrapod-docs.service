@@ -1,0 +1,27 @@
+[Unit]
+Description=Tetrapod Docs (Zipline markdown/text reader & margin comments)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=tetraslam
+Group=tetraslam
+WorkingDirectory=/opt/tetrapod/docs/server
+Environment=HOME=/home/tetraslam
+Environment=DOCS_PORT=3205
+Environment=DOCS_HOSTNAME=127.0.0.1
+Environment=DOCS_DATA_DIR=/opt/tetrapod/docs
+Environment=DOCS_WEB_DIR=/opt/tetrapod/docs/web
+Environment=ZIPLINE_URL=http://127.0.0.1:3200
+Environment=ZIPLINE_PUBLIC_URL=https://i.tetraslam.world
+Environment=DOCS_PUBLIC_URL=https://doc.tetraslam.world
+Environment=AUTHELIA_URL=https://auth.tetraslam.world
+Environment=PATH=/home/tetraslam/.local/share/mise/shims:/home/tetraslam/.bun/bin:/home/tetraslam/.local/bin:/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=-/opt/tetrapod/docs.env
+ExecStart=/home/tetraslam/.local/share/mise/shims/bun run /opt/tetrapod/docs/server/index.ts
+Restart=always
+RestartSec=4
+
+[Install]
+WantedBy=multi-user.target

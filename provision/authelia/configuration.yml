@@ -35,6 +35,14 @@ access_control:
         - pinchflat.tetraslam.world
         - searxng.tetraslam.world
         - arena.tetraslam.world
+      subject:
+        - 'group:admins'
+      policy: one_factor
+    - domain:
+        - doc.tetraslam.world
+      subject:
+        - 'group:admins'
+        - 'group:docs'
       policy: one_factor
 
 session:

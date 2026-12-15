@@ -51,6 +51,7 @@ export const URLS = {
   searxng: "https://searxng.tetraslam.world",
   ntfy: "https://ntfy.tetraslam.world",
   arena: "https://arena.tetraslam.world",
+  docs: "https://doc.tetraslam.world",
   zipline: "https://i.tetraslam.world",
 } as const;
 

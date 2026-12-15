@@ -108,6 +108,12 @@ const services = [
     purpose: "live AI-agent Mindustry & Factorio spectator stream",
   },
   {
+    name: "docs",
+    url: URLS.docs,
+    address: "doc.tetraslam.world",
+    purpose: "read-only markdown/text viewer + margin comments for Zipline",
+  },
+  {
     name: "zipline",
     url: URLS.zipline,
     address: "i.tetraslam.world",

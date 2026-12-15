@@ -56,6 +56,12 @@ zipline --stdin note.txt < note.txt`}</CodeBlock>
               </TableCell>
             </TableRow>
             <TableRow>
+              <TableCell className="text-muted-foreground">margin docs</TableCell>
+              <TableCell className="font-mono text-xs">
+                doc.tetraslam.world → 127.0.0.1:3205 (tetrapod-docs.service; supports Zipline passwords)
+              </TableCell>
+            </TableRow>
+            <TableRow>
               <TableCell className="text-muted-foreground">uploads</TableCell>
               <TableCell className="font-mono text-xs">
                 /opt/tetrapod/zipline/uploads (in backups)

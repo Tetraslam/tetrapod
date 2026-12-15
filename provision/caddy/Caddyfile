@@ -18,6 +18,7 @@ http://ntfy.tetraslam.world,
 http://auth.tetraslam.world,
 http://kuma-api.tetraslam.world,
 http://arena.tetraslam.world,
+http://doc.tetraslam.world,
 http://i.tetraslam.world {
 	redir https://{host}{uri} permanent
 }
@@ -166,5 +167,29 @@ i.tetraslam.world {
 
 	handle {
 		reverse_proxy 127.0.0.1:3200
+	}
+}
+
+doc.tetraslam.world {
+	import security
+
+	# Doc publishing, synced saved/recent library, and moderation stay behind Authelia
+	# (admins + docs group); reading, password unlock, and margin comments are public per link.
+	@auth path /api/auth/*
+	handle @auth {
+		forward_auth 127.0.0.1:9091 {
+			uri /api/authz/forward-auth
+			copy_headers Remote-User Remote-Groups Remote-Email Remote-Name
+		}
+		reverse_proxy 127.0.0.1:3205
+	}
+
+	handle {
+		reverse_proxy 127.0.0.1:3205 {
+			header_up -Remote-User
+			header_up -Remote-Groups
+			header_up -Remote-Email
+			header_up -Remote-Name
+		}
 	}
 }

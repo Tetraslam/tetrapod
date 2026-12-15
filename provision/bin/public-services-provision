@@ -30,6 +30,22 @@ users:
     groups:
       - admins
 EOF
+
+if ruby_password="$(opa read 'op://Agents/TETRAPOD_DOCS_RUBY/password' 2>/dev/null)" && [ -n "$ruby_password" ]; then
+  ruby_user="$(opa read 'op://Agents/TETRAPOD_DOCS_RUBY/username' 2>/dev/null || echo ruby)"
+  ruby_email="$(opa read 'op://Agents/TETRAPOD_DOCS_RUBY/email' 2>/dev/null || echo '')"
+  ruby_hash="$(printf '%s\n' "$ruby_password" | docker run --rm -i caddy:2.10.2-alpine caddy hash-password)"
+  cat >>"$authelia_dir/users.yml" <<EOF
+  $ruby_user:
+    disabled: false
+    displayname: $ruby_user
+    password: '$ruby_hash'
+    email: $ruby_email
+    groups:
+      - docs
+EOF
+  echo "public-services-provision: added docs user ($ruby_user) to Authelia"
+fi
 sudo install -d -o root -g 1000 -m 750 /opt/tetrapod/authelia/secrets
 sudo install -d -o 1000 -g 1000 -m 750 /opt/tetrapod/authelia/data
 sudo install -o root -g 1000 -m 440 "$authelia_dir/core" /opt/tetrapod/authelia/secrets/core
