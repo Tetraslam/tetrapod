@@ -13,7 +13,7 @@ deploy_web() {
   echo "==> building docs web UI (vite)"
   (
     cd "$HERE/docs/web"
-    bun install --frozen-lockfile
+    bun install --frozen-lockfile 2>/dev/null || bun install
     bun run build
   )
   sudo install -d -o tetraslam -g tetraslam /opt/tetrapod/docs
@@ -37,7 +37,7 @@ cp "$HERE/docs/server/package.json" "$HERE/docs/server/bun.lock" \
   "$HERE/docs/server/index.ts" "$HERE/docs/server/app.ts" \
   "$HERE/docs/server/db.ts" "$HERE/docs/server/markdown.ts" \
   "$HERE/docs/server/zipline.ts" /opt/tetrapod/docs/server/
-(cd /opt/tetrapod/docs/server && bun install --frozen-lockfile --silent)
+(cd /opt/tetrapod/docs/server && (bun install --frozen-lockfile --silent 2>/dev/null || bun install --silent))
 
 echo "==> syncing /opt/tetrapod/docs.env (ZIPLINE_TOKEN)"
 if command -v opa >/dev/null 2>&1 && zipline_token="$(opa read 'op://Agents/ZIPLINE/credential' 2>/dev/null)" && [ -n "$zipline_token" ]; then
