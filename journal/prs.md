@@ -13,3 +13,4 @@ Kestrel's log of unsolicited feature PRs to shresht's projects. One line per PR,
 - 2026-12-16 · keeling · https://github.com/Tetraslam/keeling/pull/1 · lesson 03 / carbonate.py: uptake ceiling P from real carbonate chemistry (0.905 at 2°C, 0.819 at 25°C), cross-checked against PyCO2SYS
 - 2026-12-16 · post · https://github.com/Tetraslam/post/pull/2 · `postd query` / `postd show`: read-only agent CLI over the local mail store, text or --json
 - 2026-12-16 · athanor · https://github.com/Tetraslam/athanor/pull/1 · `athanor.overhang`: finds unsupported faces and paints them on a from-below sheet; catalogues the existing parts' overhangs in tests
+- 2026-12-17 · mal-sync · https://github.com/Tetraslam/mal-sync/pull/1 · `--source jellyfin`: played episodes from his self-hosted Jellyfin feed the same review-first MAL pipeline; mergeable with Crunchyroll
