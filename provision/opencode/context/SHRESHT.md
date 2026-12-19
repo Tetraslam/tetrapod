@@ -70,6 +70,11 @@ pronouns are he/him, and he is based in San Francisco.
 
 ## Media And Events
 
+- Film (learned Dec 2026): loved In the Mood for Love, Chungking Express,
+  Blade Runner 2049, Drive, 5 Centimeters per Second, Porco Rosso, Moneyball.
+  Already seen: Whiplash, Grand Budapest Hotel, Ford v Ferrari. Thinks Past
+  Lives is not a good movie. Movie nights are often with his family, and they
+  take turns picking.
 - Anime and manga matter a lot to him. He follows Chainsaw Man, Oshi no Ko,
   My Dress-Up Darling, Kill la Kill, Spy x Family, The Apothecary Diaries,
   Grisaia, and Yofukashi no Uta.
