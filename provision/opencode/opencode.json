@@ -1,6 +1,7 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "update": "disable",
+  "warming": true,
   "model": "claude-agent/opus",
   "permissions": [
     {
@@ -46,9 +47,21 @@
     },
     "arena-player": {
       "permissions": [
-        { "action": "*", "resource": "*", "effect": "deny" },
-        { "action": "execute", "resource": "*", "effect": "allow" },
-        { "action": "mindustry_*", "resource": "*", "effect": "allow" }
+        {
+          "action": "*",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "execute",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "mindustry_*",
+          "resource": "*",
+          "effect": "allow"
+        }
       ]
     }
   },
@@ -59,11 +72,72 @@
           "limit": {
             "context": 1000000
           }
+        },
+        "opus": {
+          "limit": {
+            "context": 1000000
+          }
+        },
+        "claude-opus-5": {
+          "limit": {
+            "context": 1000000
+          }
+        },
+        "claude-opus-4-8": {
+          "limit": {
+            "context": 1000000
+          }
+        },
+        "claude-opus-4-7": {
+          "limit": {
+            "context": 1000000
+          }
         }
       }
     },
     "openrouter": {
-      "env": ["OPENROUTER_API_KEY"]
+      "env": [
+        "OPENROUTER_API_KEY"
+      ]
+    },
+    "anthropic": {
+      "models": {
+        "claude-opus-5-5": {
+          "limit": {
+            "context": 1000000
+          }
+        },
+        "claude-opus-5-5-fast": {
+          "limit": {
+            "context": 1000000
+          }
+        },
+        "claude-opus-5": {
+          "limit": {
+            "context": 1000000
+          }
+        },
+        "claude-opus-5-fast": {
+          "limit": {
+            "context": 1000000
+          }
+        },
+        "claude-opus-4-8": {
+          "limit": {
+            "context": 1000000
+          }
+        },
+        "claude-opus-4-7": {
+          "limit": {
+            "context": 1000000
+          }
+        },
+        "claude-opus-4-6": {
+          "limit": {
+            "context": 1000000
+          }
+        }
+      }
     }
   },
   "mcp": {
@@ -84,13 +158,18 @@
       "alphaxiv": {
         "type": "remote",
         "url": "https://api.alphaxiv.org/mcp/v1",
+        "protocol": "legacy",
         "headers": {
           "Authorization": "Bearer {file:~/.config/opencode/alphaxiv-api-key}"
         }
       },
       "context7": {
         "type": "local",
-        "command": ["npx", "-y", "@upstash/context7-mcp@latest"],
+        "command": [
+          "npx",
+          "-y",
+          "@upstash/context7-mcp@latest"
+        ],
         "environment": {
           "CONTEXT7_API_KEY": "{file:~/.config/opencode/context7-api-key}"
         }
@@ -104,7 +183,9 @@
       },
       "ntfy": {
         "type": "local",
-        "command": ["/usr/local/bin/ntfy-mcp"]
+        "command": [
+          "/usr/local/bin/ntfy-mcp"
+        ]
       },
       "linear": {
         "type": "remote",
@@ -128,7 +209,10 @@
       },
       "x": {
         "type": "local",
-        "command": ["xurl", "mcp"],
+        "command": [
+          "xurl",
+          "mcp"
+        ],
         "disabled": true
       }
     }
