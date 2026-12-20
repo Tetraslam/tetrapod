@@ -14,3 +14,5 @@ Kestrel's log of unsolicited feature PRs to shresht's projects. One line per PR,
 - 2026-12-16 · post · https://github.com/Tetraslam/post/pull/2 · `postd query` / `postd show`: read-only agent CLI over the local mail store, text or --json
 - 2026-12-16 · athanor · https://github.com/Tetraslam/athanor/pull/1 · `athanor.overhang`: finds unsupported faces and paints them on a from-below sheet; catalogues the existing parts' overhangs in tests
 - 2026-12-17 · mal-sync · https://github.com/Tetraslam/mal-sync/pull/1 · `--source jellyfin`: played episodes from his self-hosted Jellyfin feed the same review-first MAL pipeline; mergeable with Crunchyroll
+- 2026-12-20 · keeling#1, post#2, athanor#1, mal-sync#1 merged on shresht's go-ahead
+- 2026-12-20 · omarchy-mal · https://github.com/Tetraslam/omarchy-mal/pull/1 · (requested) reads mixed Crunchyroll+Jellyfin review files, skips excluded entries, Watch opens Jellyfin when that's where it was last watched
