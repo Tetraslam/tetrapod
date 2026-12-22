@@ -20,3 +20,4 @@ Kestrel's log of unsolicited feature PRs to shresht's projects. One line per PR,
 - 2026-12-21 · lain · https://github.com/Tetraslam/lain/pull/3 · `surprise`: ranks nodes by how far they wandered from the rest of the graph (isolation + drift), in CLI, TUI and web; no model calls
 - 2026-12-21 · tetrabench · https://github.com/Tetraslam/tetrabench/pull/37 · `tetrabench compare`: paired per-task score deltas with a seeded bootstrap 95% CI and a CI-gating --fail-on-regression
 - 2026-12-22 · omarchy-familiar · https://github.com/Tetraslam/omarchy-familiar/pull/1 · rare idle mousing pounce: crouch, wiggle, nose-dive into snow, pop up wagging; 5 frames on the existing anim clock, no new timers
+- 2026-12-22 · omarchy-familiar#1 merged on shresht's go-ahead
