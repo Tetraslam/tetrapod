@@ -52,16 +52,17 @@ VENICE_KEY="$(opa read 'op://Agents/Venice AI - Sakuga/credential' 2>/dev/null |
 sudo chown tetraslam:tetraslam /opt/tetrapod/opencode-serve.env
 sudo chmod 600 /opt/tetrapod/opencode-serve.env
 
-echo "==> linking synced repos in ~/Programming (dotagents, sakuga, tetrastack, playground, runs)"
+echo "==> linking synced repos in ~/Programming (dotagents, sakuga, tetrastack, playground, runs, tetracover)"
 # Kestrel keeps these in sync on a weekly automation; setup only clones missing ones.
 mkdir -p "$HOME/Programming" "$HOME/.local/bin" "$HOME/.agents/skills"
-for repo in dotagents sakuga tetrastack playground runs; do
+for repo in dotagents sakuga tetrastack playground runs tetracover; do
   [ -d "$HOME/Programming/$repo/.git" ] || gh repo clone "Tetraslam/$repo" "$HOME/Programming/$repo" -- -q || echo "WARN: could not clone $repo" >&2
 done
 [ -x "$HOME/Programming/sakuga/bin/sakuga" ] && ln -sfn "$HOME/Programming/sakuga/bin/sakuga" "$HOME/.local/bin/sakuga"
 [ -d "$HOME/Programming/sakuga/skill/sakuga" ] && ln -sfn "$HOME/Programming/sakuga/skill/sakuga" "$HOME/.agents/skills/sakuga"
 [ -f "$HOME/Programming/tetrastack/SKILL.md" ] && ln -sfn "$HOME/Programming/tetrastack" "$HOME/.agents/skills/tetrastack"
 [ -d "$HOME/Programming/runs/skill/runs" ] && ln -sfn "$HOME/Programming/runs/skill/runs" "$HOME/.agents/skills/runs"
+[ -f "$HOME/Programming/tetracover/SKILL.md" ] && ln -sfn "$HOME/Programming/tetracover" "$HOME/.agents/skills/tetracover"
 ln -sfn "$HOME/.config/opencode/events/emit.mjs" "$HOME/.local/bin/emit"
 # sakuga shells out to ImageMagick 7's `magick`; Ubuntu arm64 only ships IM6.
 if ! command -v magick >/dev/null 2>&1 || [ -L "$HOME/.local/bin/magick" ] || grep -q "IM6" "$HOME/.local/bin/magick" 2>/dev/null; then
