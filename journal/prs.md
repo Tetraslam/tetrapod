@@ -22,3 +22,4 @@ Kestrel's log of unsolicited feature PRs to shresht's projects. One line per PR,
 - 2026-12-22 · omarchy-familiar · https://github.com/Tetraslam/omarchy-familiar/pull/1 · rare idle mousing pounce: crouch, wiggle, nose-dive into snow, pop up wagging; 5 frames on the existing anim clock, no new timers
 - 2026-12-22 · omarchy-familiar#1 merged on shresht's go-ahead
 - 2026-12-26 · tetrabench#37 now obsolete: tetrabench was rewritten from scratch in Rust (v2, Python archived at archive/v0.3-python); `compare` targeted the Python CLI. Lesson: check for a rewrite-in-progress before PRing an actively-developed repo.
+- 2026-12-28 · steering-gemma · https://github.com/Tetraslam/steering-gemma/pull/1 · named steering recipes (save/apply/share a dial mix as one line), ctrl-o dialog + chat.py --recipe; verified against a fake backend, no Modal
